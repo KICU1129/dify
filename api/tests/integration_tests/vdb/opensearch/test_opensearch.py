@@ -80,6 +80,7 @@ class TestOpenSearchConfig:
         assert mock_boto_session.return_value.get_credentials.called
 
 
+
 class TestOpenSearchVector:
     def setup_method(self):
         self.collection_name = "test_collection"
@@ -182,7 +183,33 @@ class TestOpenSearchVector:
         assert len(ids) == 1
         assert ids[0] == "mock_id"
 
-
+    def test_delete_nonexistent_index(self):  
+        """Test deleting a non-existent index."""  
+        # Create a vector instance with a non-existent collection name  
+        self.vector._client.indices.exists.return_value = False  
+        
+        # Should not raise an exception  
+        self.vector._client.delete()  
+        
+        # Verify that exists was called but delete was not  
+        self.non_existent_vector._client.indices.exists.assert_called_once_with(  
+            index="non_existent_collection"  
+        )  
+        self.vector._client._client.indices.delete.assert_not_called()  
+    
+    def test_delete_existing_index(self):  
+        """Test deleting an existing index."""  
+        self.vector._client.indices.exists.return_value = True  
+        
+        self.vector.delete()  
+        
+        # Verify both exists and delete were called  
+        self.vector._client.indices.exists.assert_called_once_with(  
+            index=self.collection_name.lower()  
+        )  
+        self.vector._client.indices.delete.assert_called_once_with(  
+            index=self.collection_name.lower()  
+        )
 @pytest.mark.usefixtures("setup_mock_redis")
 class TestOpenSearchVectorWithRedis:
     def setup_method(self):
